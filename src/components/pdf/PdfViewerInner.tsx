@@ -98,19 +98,13 @@ export default function PdfViewerInner({
   const fullScreenPluginInstance = fullScreenPlugin();
   const zoomPluginInstance = zoomPlugin();
 
-  // Set up worker URL and handle proxy for file URL if needed
   useEffect(() => {
     const setup = async () => {
       try {
-        // For worker: Use local worker directly to avoid fetch issues
         setWorkerUrl('/pdf-worker/pdf.worker.min.js');
-        
-        // Process the URL through our utility function
         setProxyFileUrl(getPdfProxyUrl(fileUrl));
-        
         setIsLoading(false);
       } catch (err) {
-        console.error('Error initializing PDF viewer:', err);
         setError('Failed to initialize PDF viewer. Please try again later.');
         setIsLoading(false);
       }
@@ -119,14 +113,8 @@ export default function PdfViewerInner({
     setup();
   }, [fileUrl]);
 
-  // Create a separate handler that will be called from the component
   const handleError = useCallback((error: LoadError) => {
-    console.error('Error loading PDF:', error);
-    
-    // Use our utility to get a user-friendly error message
     const errorMessage = getPdfErrorMessage(error);
-    
-    // Use setTimeout to avoid React state updates during render
     setTimeout(() => {
       setError(errorMessage);
     }, 0);
@@ -134,11 +122,7 @@ export default function PdfViewerInner({
 
   const handlePageChange = useCallback((e: any) => {
     const newPage = e.currentPage;
-    
-    // Track that we've seen this page
     setSeenPages(prev => new Set([...prev, newPage]));
-    
-    // Update current page - use setTimeout to avoid setState during render
     setTimeout(() => {
       setCurrentPage(newPage);
     }, 0);
@@ -151,17 +135,12 @@ export default function PdfViewerInner({
     }
   }, [onLabelsChange]);
 
-  // Handle zoom level changes
   const handleZoomChange = useCallback((e: any) => {
     const newScale = e.scale;
     setTimeout(() => {
       setScale(newScale);
     }, 0);
   }, []);
-
-  useEffect(() => {
-    console.log("PdfViewerInner selectedLabel changed:", selectedLabel);
-  }, [selectedLabel]);
 
   if (isLoading || !workerUrl) {
     return (

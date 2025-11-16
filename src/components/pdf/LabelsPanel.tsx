@@ -17,11 +17,7 @@ interface LabelsPanelProps {
 }
 
 export default function LabelsPanel({ onLabelSelect }: LabelsPanelProps) {
-  console.log("Rendering LabelsPanel");
-  
   const handleLabelClick = (label: any) => {
-    // Format the label data correctly
-    console.log("Label clicked in panel:", label);
     onLabelSelect({
       type: label.type,
       color: label.color,

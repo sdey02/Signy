@@ -1,12 +1,13 @@
 "use client"
 
 import { useSearchParams, useRouter } from "next/navigation"
-import { ArrowLeft, Save } from "lucide-react"
+import { ArrowLeft, Save, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useState, useEffect, Suspense } from "react"
 import dynamic from 'next/dynamic'
 import { Label } from "@/components/pdf/LabelOverlay"
 import { useToast } from "@/hooks/use-toast"
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 
 // Dynamically import components with no SSR
 const NextPdfViewer = dynamic(
@@ -54,6 +55,7 @@ function EditorContent() {
   const [labels, setLabels] = useState<Label[]>([])
   const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [isDownloading, setIsDownloading] = useState(false)
 
   // Load existing labels when the document is opened
   useEffect(() => {
@@ -61,9 +63,8 @@ function EditorContent() {
       if (!fileUrl) return;
 
       try {
-        // Use our API endpoint instead of direct fetching
         const response = await fetch(`/api/b2/get-labels?fileUrl=${encodeURIComponent(fileUrl)}`);
-        
+
         if (response.ok) {
           const existingLabels = await response.json();
           setLabels(existingLabels);
@@ -77,6 +78,18 @@ function EditorContent() {
 
     loadLabels();
   }, [fileUrl]);
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && selectedLabel) {
+        setSelectedLabel(undefined);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedLabel]);
   
   // Handle going back to dashboard
   const handleBackToDashboard = () => {
@@ -90,12 +103,9 @@ function EditorContent() {
   
   // Handle label selection
   const handleLabelSelect = (label: any) => {
-    console.log('Label selected from panel:', label);
-    if (label && label.type) {
-      console.log('Setting selected label to:', label);
+    if (label?.type) {
       setSelectedLabel(label);
     } else {
-      console.log('Clearing selected label');
       setSelectedLabel(undefined);
     }
   }
@@ -143,6 +153,72 @@ function EditorContent() {
     }
   }
 
+  // Handle download finalized PDF
+  const handleDownload = async () => {
+    if (!fileUrl || !fileName) return
+
+    setIsDownloading(true)
+    try {
+      const response = await fetch(fileUrl)
+      const pdfBytes = await response.arrayBuffer()
+      const pdfDoc = await PDFDocument.load(pdfBytes)
+      const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica)
+
+      for (const label of labels) {
+        const page = pdfDoc.getPage(label.pageNumber - 1)
+        const { width, height } = page.getSize()
+        const x = label.x
+        const y = height - label.y - label.height
+
+        if ((label.type === 'signature' || label.type === 'initial') && label.text?.startsWith('data:image')) {
+          const base64Data = label.text.split(',')[1]
+          const imageBytes = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0))
+          const pdfImage = await pdfDoc.embedPng(imageBytes)
+
+          page.drawImage(pdfImage, {
+            x,
+            y,
+            width: label.width,
+            height: label.height,
+          })
+        } else if (label.text) {
+          page.drawText(label.text, {
+            x: x + 5,
+            y: y + label.height / 2 - 5,
+            size: 12,
+            font: helveticaFont,
+            color: rgb(0, 0, 0),
+          })
+        }
+      }
+
+      const finalPdfBytes = await pdfDoc.save()
+      const blob = new Blob([finalPdfBytes], { type: 'application/pdf' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName.replace('.pdf', '-signed.pdf')
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+
+      toast({
+        title: "PDF downloaded successfully",
+        description: "Your signed document has been downloaded.",
+      })
+    } catch (error) {
+      console.error('Error downloading PDF:', error)
+      toast({
+        title: "Error downloading PDF",
+        description: "There was a problem generating your final PDF. Please try again.",
+        variant: "destructive"
+      })
+    } finally {
+      setIsDownloading(false)
+    }
+  }
+
   // Return the UI
   return (
     <div className="flex flex-col h-screen bg-[#1a1a1a] text-white">
@@ -171,12 +247,13 @@ function EditorContent() {
           >
             {sidebarOpen ? 'Hide Labels' : 'Show Labels'}
           </Button>
-          
+
           <Button
             size="sm"
             onClick={handleSave}
             disabled={isSaving}
-            className="bg-[#edb5b5] text-black hover:bg-[#e9a0a0]"
+            variant="outline"
+            className="border-gray-700 text-sm"
           >
             {isSaving ? (
               <>Saving...</>
@@ -184,6 +261,22 @@ function EditorContent() {
               <>
                 <Save size={16} className="mr-2" />
                 Save
+              </>
+            )}
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={handleDownload}
+            disabled={isDownloading || labels.length === 0}
+            className="bg-[#edb5b5] text-black hover:bg-[#e9a0a0]"
+          >
+            {isDownloading ? (
+              <>Downloading...</>
+            ) : (
+              <>
+                <Download size={16} className="mr-2" />
+                Download
               </>
             )}
           </Button>
