@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Rnd } from 'react-rnd';
 import { SignatureDialog } from './SignatureDialog';
+import { X } from 'lucide-react';
 
 export interface Label {
   id: string;
@@ -10,7 +11,7 @@ export interface Label {
   y: number;
   width: number;
   height: number;
-  color?: string;          // colour is now optional
+  color?: string;
   icon: string;
   pageNumber: number;
 }
@@ -21,6 +22,7 @@ interface LabelOverlayProps {
   onPositionChange: (id: string, x: number, y: number) => void;
   onSizeChange: (id: string, width: number, height: number) => void;
   onTextChange?: (id: string, text: string) => void;
+  onDelete?: (id: string) => void;
   scale?: number;
 }
 
@@ -30,14 +32,14 @@ export function LabelOverlay({
   onPositionChange,
   onSizeChange,
   onTextChange,
+  onDelete,
   scale = 1,
 }: LabelOverlayProps) {
   const [isActive, setIsActive] = useState(false);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
   const rndRef = useRef<Rnd>(null);
-  
-  /* Fallback to a sensible colour if none supplied */
-  const safeColour = label.color ?? '#3b82f6'; // tailwind "blue-500"
+
+  const safeColour = label.color ?? '#3b82f6';
 
   // Reset active state when clicked outside
   useEffect(() => {
@@ -70,6 +72,13 @@ export function LabelOverlay({
     }
     setIsSignatureDialogOpen(false);
   }, [label.id, onTextChange]);
+
+  const handleDelete = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onDelete) {
+      onDelete(label.id);
+    }
+  }, [label.id, onDelete]);
 
   return (
     <>
@@ -108,7 +117,16 @@ export function LabelOverlay({
         disableDragging={false}
         enableResizing={true}
       >
-        <div 
+        {isActive && onDelete && (
+          <button
+            onClick={handleDelete}
+            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center z-10 shadow-md"
+            title="Delete label"
+          >
+            <X size={14} />
+          </button>
+        )}
+        <div
           className="flex flex-col items-center justify-center w-full h-full"
           onClick={(e) => e.stopPropagation()}
         >

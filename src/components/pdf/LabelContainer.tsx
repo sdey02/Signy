@@ -65,10 +65,11 @@ export function LabelContainer({
     const y = (e.clientY - containerRect.top) / scale;
 
     // Create new label at click position
+    const labelType = selectedLabel.type.toLowerCase();
     const newLabel: Label = {
       id: uuidv4(),
-      type: selectedLabel.type.toLowerCase(),
-      text: '',
+      type: labelType,
+      text: labelType === 'date' ? new Date().toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '',
       x,
       y,
       width: 200,
@@ -117,10 +118,21 @@ export function LabelContainer({
   const updateText = useCallback((id: string, text: string) => {
     setLabels(prev => {
       const next = prev.map(l => (l.id === id ? { ...l, text } : l));
-      
+
       // Update parent with all labels including the updated one
       updateParentLabels(next);
-      
+
+      return next;
+    });
+  }, [updateParentLabels]);
+
+  const deleteLabel = useCallback((id: string) => {
+    setLabels(prev => {
+      const next = prev.filter(l => l.id !== id);
+
+      // Update parent with all labels excluding the deleted one
+      updateParentLabels(next);
+
       return next;
     });
   }, [updateParentLabels]);
@@ -159,6 +171,7 @@ export function LabelContainer({
           onPositionChange={updatePosition}
           onSizeChange={updateSize}
           onTextChange={updateText}
+          onDelete={deleteLabel}
           scale={scale}
         />
       ))}
