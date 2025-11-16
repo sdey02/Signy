@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import B2 from 'backblaze-b2';
 
-// Configure the API route with longer timeout
-export const maxDuration = 300; // 5 minutes timeout
+export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
 // Function to handle proxying a PDF from B2

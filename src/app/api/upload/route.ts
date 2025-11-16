@@ -28,8 +28,7 @@ const supabase = createClient(
 
 // This must be dynamic as it handles file uploads
 export const dynamic = 'force-dynamic'
-// Define max file size that we can handle
-export const maxDuration = 300; // 5 minutes timeout
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {

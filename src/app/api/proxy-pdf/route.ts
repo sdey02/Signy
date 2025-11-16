@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Configure for dynamic behavior and longer timeout
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300; // 5 minutes timeout
+export const maxDuration = 60;
 
 /**
  * Handle OPTIONS requests for CORS preflight

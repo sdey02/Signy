@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import B2 from 'backblaze-b2';
 
-// Configure for dynamic behavior and longer timeout
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120; // 2 minutes
+export const maxDuration = 60;
 
 // Set up B2 client
 const b2 = new B2({
