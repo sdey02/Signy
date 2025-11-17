@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import B2 from 'backblaze-b2';
 import { createClient } from '@supabase/supabase-js';
+import { logAuditFromRequest } from '@/lib/audit-log';
+import { recordDataProcessingActivity } from '@/lib/gdpr-utils';
 
 // Configure the API route to handle larger file uploads
 export const config = {
@@ -110,7 +112,27 @@ export async function POST(request: NextRequest) {
       throw new Error('Failed to store file metadata');
     }
 
-    // Return success response
+    await logAuditFromRequest(request, {
+      userId,
+      action: 'document_upload',
+      entityType: 'document',
+      entityId: fileMetadata.id,
+      metadata: {
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type,
+      },
+    });
+
+    await recordDataProcessingActivity(
+      userId,
+      'document_upload',
+      'Store and process user documents for digital signing',
+      'contract',
+      ['document_content', 'file_metadata'],
+      '365 days'
+    );
+
     return NextResponse.json({
       success: true,
       ...fileMetadata,

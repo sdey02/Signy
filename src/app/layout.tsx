@@ -3,6 +3,8 @@ import "./globals.css"
 import type { Metadata } from "next"
 import { Inter, Dancing_Script } from "next/font/google"
 import { AuthProvider } from "@/lib/auth-context"
+import { CookieConsent } from "@/components/CookieConsent"
+import { Toaster } from "@/components/ui/toaster"
 
 const inter = Inter({ subsets: ["latin"] })
 const dancingScript = Dancing_Script({ 
@@ -26,6 +28,8 @@ export default function RootLayout({
       <body className={`${inter.className} ${dancingScript.variable}`}>
         <AuthProvider>
           {children}
+          <CookieConsent />
+          <Toaster />
         </AuthProvider>
       </body>
     </html>
