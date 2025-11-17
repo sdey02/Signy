@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import B2 from 'backblaze-b2';
 import { createClient } from '@supabase/supabase-js';
+import { logAuditFromRequest } from '@/lib/audit-log';
 
 const b2 = new B2({
   applicationKeyId: process.env.NEXT_PUBLIC_B2_APPLICATION_KEY_ID!,
@@ -60,6 +61,16 @@ export async function POST(request: NextRequest) {
       console.error('Database error:', dbError);
       throw new Error('Failed to delete file metadata');
     }
+
+    await logAuditFromRequest(request, {
+      userId,
+      action: 'document_delete',
+      entityType: 'document',
+      entityId: fileId,
+      metadata: {
+        fileName,
+      },
+    });
 
     return NextResponse.json({
       success: true,
